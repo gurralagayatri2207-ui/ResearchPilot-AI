@@ -1,0 +1,44 @@
+{
+  "datasetSize": 125,
+  "metric": "Weak-label retrieval benchmark (topic labels are ingestion queries, not independent relevance judgments)",
+  "meanTopicPrecisionAt5": 1,
+  "citationIntegrity": 1,
+  "totalEvidence": 25,
+  "cases": [
+    {
+      "question": "How does retrieval augmented generation work?",
+      "expectedTopic": "retrieval augmented generation",
+      "topicPrecisionAt5": 1,
+      "evidence": 5,
+      "status": "awaiting_review"
+    },
+    {
+      "question": "How are large language models evaluated?",
+      "expectedTopic": "large language model evaluation",
+      "topicPrecisionAt5": 1,
+      "evidence": 5,
+      "status": "awaiting_review"
+    },
+    {
+      "question": "What are the methods of renewable energy storage?",
+      "expectedTopic": "renewable energy storage",
+      "topicPrecisionAt5": 1,
+      "evidence": 5,
+      "status": "awaiting_review"
+    },
+    {
+      "question": "How do communities adapt to climate change?",
+      "expectedTopic": "climate change adaptation",
+      "topicPrecisionAt5": 1,
+      "evidence": 5,
+      "status": "awaiting_review"
+    },
+    {
+      "question": "What are applications of machine learning in healthcare?",
+      "expectedTopic": "machine learning healthcare",
+      "topicPrecisionAt5": 1,
+      "evidence": 5,
+      "status": "awaiting_review"
+    }
+  ]
+}

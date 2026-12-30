@@ -1,0 +1,21 @@
+name: Quality gates
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run evaluate
+      - run: |
+          node api/server.mjs &
+          PID=$!
+          trap 'kill $PID' EXIT
+          for i in {1..20}; do curl -fsS http://localhost:8000/healthz && break; sleep 1; done
+          curl -fsS http://localhost:8000/ > /dev/null
+          curl -fsS -X POST http://localhost:8000/api/research -H 'Content-Type: application/json' -d '{"question":"renewable energy storage","limit":4}' > /dev/null
