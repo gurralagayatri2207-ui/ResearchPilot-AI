@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import os
 import re
 import uuid
 from collections import Counter, defaultdict
@@ -35,7 +36,7 @@ class DenseEmbed:
     dim=384
     def __init__(self, cache):
         from fastembed import TextEmbedding
-        self.model=TextEmbedding(model_name=self.name,cache_dir=cache,threads=1,enable_cpu_mem_arena=False)
+        self.model=TextEmbedding(model_name=self.name,cache_dir=cache,threads=1,enable_cpu_mem_arena=False,local_files_only=os.getenv("HF_HUB_OFFLINE")=="1")
     def embed(self,texts):
         for v in self.model.embed(texts,batch_size=4):
             yield v.tolist()
@@ -61,9 +62,15 @@ class Retriever:
         if not self.client.collection_exists(self.collection):
             self.client.create_collection(self.collection,vectors_config=models.VectorParams(size=self.embedder.dim,distance=models.Distance.COSINE))
         if self.client.count(self.collection,exact=True).count != len(self.papers):
+            cached=None
+            if os.getenv("RP_VECTOR_CACHE") and self.settings.embedding=="fastembed":
+                data=json.loads(Path(os.environ["RP_VECTOR_CACHE"]).read_text())
+                if data["digest"]!=self.digest or data["model"]!=self.embedder.name or set(data["vectors"])!=set(self.by_id) or any(len(v)!=self.embedder.dim or not all(math.isfinite(x) for x in v) for v in data["vectors"].values()):
+                    raise ValueError("Precomputed vector manifest does not match corpus")
+                cached=data["vectors"]
             for start in range(0,len(self.papers),32):
                 batch=self.papers[start:start+32]
-                vectors=self.embedder.embed([p["title"]+"\n"+p["abstract"] for p in batch])
+                vectors=[cached[p["id"]] for p in batch] if cached else self.embedder.embed([p["title"]+"\n"+p["abstract"] for p in batch])
                 self.client.upsert(self.collection,points=[models.PointStruct(id=str(uuid.uuid5(uuid.NAMESPACE_URL,p["url"])),vector=v,payload={"paper_id":p["id"],"corpus":self.digest}) for p,v in zip(batch,vectors)],wait=True)
     def lexical(self,query):
         q=set(tokens(query)); scores={}

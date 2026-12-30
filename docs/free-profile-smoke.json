@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "models": {
+    "planner": "model",
+    "source_selection": "model"
+  },
+  "candidates": 30,
+  "verified_sources": 6,
+  "approved_sources": 2,
+  "restart_resume": true,
+  "api_peak_rss_kib": 640584,
+  "elapsed_seconds": 60.18
+}

@@ -1,7 +1,7 @@
 # Retrieval and orchestration only; model lives on an authenticated private service.
 FROM python:3.12-slim
 WORKDIR /app
-ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 RP_MODEL_CACHE=/opt/models RP_CHECKPOINT=/data/checkpoints.sqlite3 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MALLOC_ARENA_MAX=2
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 RP_MODEL_CACHE=/opt/models RP_CHECKPOINT=/data/checkpoints.sqlite3 RP_VECTOR_CACHE=/opt/models/corpus-vectors.json OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MALLOC_ARENA_MAX=2
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 ca-certificates util-linux && rm -rf /var/lib/apt/lists/* && useradd -m -u 10001 researchpilot && mkdir -p /opt/models /data && chown -R researchpilot:researchpilot /opt/models /data
 COPY requirements.txt ./
 RUN pip install -r requirements.txt
@@ -10,5 +10,7 @@ RUN runuser -u researchpilot -- python scripts/prefetch_models.py --only retriev
 ENV HF_HUB_OFFLINE=1
 COPY --chown=researchpilot:researchpilot researchpilot researchpilot
 COPY --chown=researchpilot:researchpilot site site
+COPY --chown=researchpilot:researchpilot scripts/precompute_vectors.py scripts/precompute_vectors.py
+RUN runuser -u researchpilot -- python -m scripts.precompute_vectors
 # Railway mounts volume root-owned. Set permissions then drop privileges before serving.
 CMD ["sh","-c","chown researchpilot:researchpilot /data && chmod 700 /data && exec runuser -u researchpilot -- uvicorn researchpilot.service:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
