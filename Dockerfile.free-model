@@ -8,4 +8,4 @@ COPY --chown=researchpilot:researchpilot scripts/prefetch_models.py scripts/pref
 USER researchpilot
 RUN python scripts/prefetch_models.py --only llm
 COPY --chown=researchpilot:researchpilot researchpilot researchpilot
-CMD ["sh","-c","exec uvicorn researchpilot.model_worker:app_factory --factory --host :: --port ${PORT:-8000} --workers 1"]
+CMD ["python","-m","researchpilot.serve_worker"]

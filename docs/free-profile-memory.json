@@ -1,0 +1,7 @@
+{
+  "api_cold_start_peak_rss_kib": 345920,
+  "api_after_research_peak_rss_kib": 365420,
+  "standalone_model_inference_peak_rss_kib": 290772,
+  "profile": "two separate processes, BGE precomputed corpus, FlashRank batches of five; API test uses no LLM provider because model is in a separate process",
+  "note": "Host measurements, not proof of Railway cgroup compliance. The full split-model test and checkpoint-resume result are recorded separately."
+}
