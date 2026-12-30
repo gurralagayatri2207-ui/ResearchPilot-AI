@@ -20,9 +20,12 @@ class Settings:
     model: str = os.getenv("RP_LLM_MODEL","qwen2.5:1.5b")
     llm_required: bool = flag("RP_LLM_REQUIRED")
     token: str = os.getenv("RP_API_TOKEN","")
+    cors_origin: str = os.getenv("RP_CORS_ORIGIN","")
     production: bool = os.getenv("RP_ENV","development") == "production"
     def validate(self):
         from urllib.parse import urlparse
+        if self.cors_origin and (not self.cors_origin.startswith("https://") or self.cors_origin.endswith("/") or "*" in self.cors_origin):
+            raise ValueError("RP_CORS_ORIGIN must be an exact HTTPS origin")
         if self.embedding not in ("fastembed","hash"):
             raise ValueError("RP_EMBEDDING must be fastembed or hash")
         if self.provider not in ("none","ollama","openai_compatible","llama_cpp"):

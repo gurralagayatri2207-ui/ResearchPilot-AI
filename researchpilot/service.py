@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ConfigDict
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
@@ -128,6 +129,8 @@ def create_app(settings=None,retriever_factory=Retriever,llm_factory=LocalLLM):
                 state=app.state.graph.invoke(Command(resume={"approved_ids":payload.approved_ids}),config=config(run_id))
             return output(run_id,state)
         finally:lock.release()
+    if settings.cors_origin:
+        app.add_middleware(CORSMiddleware,allow_origins=[settings.cors_origin],allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"],allow_credentials=False,max_age=600)
     app.mount("/",StaticFiles(directory=ROOT/"site",html=True),name="site")
     return app
 

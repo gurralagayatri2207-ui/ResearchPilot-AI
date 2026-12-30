@@ -72,3 +72,9 @@ def test_body_guard(settings):
         assert c.post("/api/v2/research",content="a"*9000,headers={"Authorization":"Bearer secret","Content-Type":"application/json"}).status_code==413
 def test_production_requires_neural_and_token(settings):
     with pytest.raises(ValueError):replace(settings,production=True).validate()
+def test_cross_origin_only_allows_configured_pages(settings):
+    origin="https://gurralagayatri2207-ui.github.io"
+    with TestClient(create_app(replace(settings,cors_origin=origin))) as c:
+        r=c.options("/api/v2/research",headers={"Origin":origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"})
+        assert r.status_code==200 and r.headers["access-control-allow-origin"]==origin
+        assert c.options("/api/v2/research",headers={"Origin":"https://other.example","Access-Control-Request-Method":"POST"}).status_code==400

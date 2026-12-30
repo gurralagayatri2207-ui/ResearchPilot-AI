@@ -112,3 +112,9 @@ Measured RAGAS evaluation on 10 manually written questions: **1.00 mean ID-based
 - Not a certified multi-tenant production deployment: external service infrastructure, high availability, tenant isolation, retention policy, distributed rate limiting, scalable vector ingestion, independent relevance judgments, full-text license and factuality audit, and load/security tests remain necessary. LLM synthesis is deliberately evidence-extractive to avoid unsupported claims.
 
 Original free browser demo: `npm run dev` (Node.js 22+). The optional Node service is retained for compatibility.
+
+## Railway trial deployment profile
+
+The optional `Dockerfile.railway` embeds a smaller actual SmolLM2-135M Instruct GGUF model to fit the 1 GB Railway trial cap. It downloads and validates the model at build time, uses BGE/FlashRank/Qdrant local, retains a single worker, and does not call paid LLM endpoints. The real trial-model benchmark is [here](docs/railway-model-smoke.json). The configured live frontend connects only to the exact Railway domain when explicitly enabled; it never stores the server access token.
+
+The Railway trial allocation is limited; it is not guaranteed to fit the permanent 512 MB free plan. No paid subscription is authorized. Railway may stop service when credits or trial eligibility end. The local checkpoint file in the trial container is ephemeral across deployment replacement; durable persistence and hosted Langfuse credentials are optional follow-up work. Langfuse keys should be entered in Railway's Variables settings, never committed to Git.
