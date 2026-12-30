@@ -1,1 +1,4 @@
-{"enabled":false,"url":"https://researchpilot-api-production.up.railway.app"}
+{
+  "enabled": true,
+  "url": "https://researchpilot-api-production.up.railway.app"
+}

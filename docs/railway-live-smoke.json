@@ -1,0 +1,29 @@
+{
+  "deployment_status": "SUCCESS",
+  "host": "https://researchpilot-api-production.up.railway.app",
+  "profile": "Railway existing no-charge trial, 1 GB RAM, idle sleep",
+  "health": {
+    "orchestration": "LangGraph",
+    "indexed_papers": 125,
+    "embedding": "fastembed BGE small",
+    "vector_store": "Qdrant local",
+    "flashrank": true,
+    "local_llm_configured": true,
+    "langfuse_configured": false,
+    "authentication_required": true
+  },
+  "cors_allowed_origin": "https://gurralagayatri2207-ui.github.io",
+  "research": {
+    "status": "awaiting_review",
+    "planner": "model",
+    "source_selection": "model",
+    "candidates": 30,
+    "verified_sources": 5
+  },
+  "report": {
+    "status": "complete",
+    "approved_sources": 2,
+    "wall_seconds": 9.48
+  },
+  "notes": "Verified using authenticated HTTPS API calls against the live Railway deployment. Langfuse hosted trace export awaits user-created free project credentials. RAGAS remains a CI/offline research evaluation rather than a runtime model call."
+}
