@@ -1,0 +1,66 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct-Q4_K_M",
+  "provider": "llama_cpp local CPU",
+  "actual_model_calls": 2,
+  "model_status": {
+    "planner": "model",
+    "source_selection": "model"
+  },
+  "queries": [
+    "How does retrieval augmented generation improve language model reliability?",
+    "how does retrieval augmented generation improve language model reliability",
+    "how retrieval augmented generation improves language model reliability"
+  ],
+  "suggested_ids": [
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "candidate_count": 30,
+  "verified_sources": 5,
+  "approved_ids": [
+    "S1",
+    "S2"
+  ],
+  "final_status": "complete",
+  "trace": [
+    {
+      "node": "planner",
+      "ms": 3670.36
+    },
+    {
+      "node": "retrieve",
+      "ms": 37.63
+    },
+    {
+      "node": "flashrank",
+      "ms": 136.99
+    },
+    {
+      "node": "extract",
+      "ms": 1.06
+    },
+    {
+      "node": "critic",
+      "ms": 0.18
+    },
+    {
+      "node": "model_review",
+      "ms": 3730.38
+    },
+    {
+      "node": "human_approval",
+      "ms": 0.04
+    },
+    {
+      "node": "report",
+      "ms": 0.08
+    }
+  ],
+  "wall_seconds": 8.12,
+  "dataset_count": 125,
+  "qdrant_count": 125,
+  "embedding": "BAAI/bge-small-en-v1.5",
+  "reranker": "FlashRank TinyBERT",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+}

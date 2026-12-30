@@ -1,0 +1,23 @@
+{
+  "sdk": "Langfuse 5.4.0",
+  "destination": "local OTLP test receiver (no hosted account)",
+  "exported_spans": [
+    {
+      "name": "researchpilot.retrieve",
+      "attribute_keys": [
+        "langfuse.observation.type",
+        "langfuse.observation.output"
+      ]
+    },
+    {
+      "name": "researchpilot.smoke",
+      "attribute_keys": [
+        "langfuse.internal.is_app_root",
+        "langfuse.observation.type",
+        "langfuse.observation.output"
+      ]
+    }
+  ],
+  "status": "passed",
+  "raw_user_question_sent": false
+}

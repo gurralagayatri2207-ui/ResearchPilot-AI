@@ -1,0 +1,35 @@
+# Local-only free stack. Downloading models consumes disk/bandwidth, not API credits.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.17.1
+    volumes: ["qdrant_data:/qdrant/storage"]
+  ollama:
+    image: ollama/ollama:0.16.3
+    volumes: ["ollama_data:/root/.ollama"]
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    environment:
+      RP_QDRANT_URL: http://qdrant:6333
+      RP_LLM_PROVIDER: ollama
+      RP_LLM_URL: http://ollama:11434
+      RP_LLM_MODEL: "${RP_LLM_MODEL:-qwen2.5:1.5b}"
+      RP_API_TOKEN: "${RP_API_TOKEN:-}"
+      LANGFUSE_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY:-}"
+      LANGFUSE_SECRET_KEY: "${LANGFUSE_SECRET_KEY:-}"
+      LANGFUSE_BASE_URL: "${LANGFUSE_BASE_URL:-}"
+    depends_on: [qdrant, ollama]
+    restart: on-failure:3
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["research_data:/var/lib/researchpilot"]
+volumes:
+  qdrant_data:
+  ollama_data:
+  research_data:

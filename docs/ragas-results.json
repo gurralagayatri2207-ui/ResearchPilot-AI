@@ -1,0 +1,153 @@
+{
+  "dataset_size": 125,
+  "corpus_sha256": "813eb579fc285341a8e840a15ac01fc46368938c8f5c42b74c22fe114f4eb1c1",
+  "ragas": "0.4.4",
+  "embedding": "BAAI/bge-small-en-v1.5",
+  "reranker": "FlashRank TinyBERT",
+  "cases": 10,
+  "mean_context_precision_at_5": 1.0,
+  "mean_context_recall_at_5": 0.2,
+  "limitations": "Topic labels are weak proxies rather than independent relevance judgments; recall denominator is all topic records, so at most 5/25. No LLM judge or answer correctness score.",
+  "results": [
+    {
+      "query": "How does RAG reduce hallucinations?",
+      "topic": "retrieval augmented generation",
+      "retrieved_ids": [
+        "W4401042735",
+        "W4414128336",
+        "W4404782883",
+        "W4410705984",
+        "W4402670290"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "Which retrieval methods support knowledge grounded language models?",
+      "topic": "retrieval augmented generation",
+      "retrieved_ids": [
+        "W4389519118",
+        "W4410705984",
+        "W4411203672",
+        "W4411119292",
+        "W4287891177"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "How do researchers evaluate large language models?",
+      "topic": "large language model evaluation",
+      "retrieved_ids": [
+        "W4402670451",
+        "W4406614566",
+        "W4416033751",
+        "W4393733721",
+        "W4415694039"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "What benchmarks measure language model reasoning?",
+      "topic": "large language model evaluation",
+      "retrieved_ids": [
+        "W4404781543",
+        "W4416039600",
+        "W7130348306",
+        "W4415694039",
+        "W4401306317"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "How do batteries help integrate renewable power?",
+      "topic": "renewable energy storage",
+      "retrieved_ids": [
+        "W4379548891",
+        "W4407777734",
+        "W4411132859",
+        "W2949154573",
+        "W4407190481"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "What technologies provide grid-scale energy storage?",
+      "topic": "renewable energy storage",
+      "retrieved_ids": [
+        "W4411132859",
+        "W2917290232",
+        "W4407777734",
+        "W7219860016",
+        "W4320719857"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "How can cities adapt to extreme climate risks?",
+      "topic": "climate change adaptation",
+      "retrieved_ids": [
+        "W3138299965",
+        "W2073842885",
+        "W2340643998",
+        "W1824745091",
+        "W2534929505"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "What adaptation strategies improve climate resilience?",
+      "topic": "climate change adaptation",
+      "retrieved_ids": [
+        "W3138299965",
+        "W64794879",
+        "W2340643998",
+        "W2797669268",
+        "W2983647801"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "What are clinical applications of machine learning?",
+      "topic": "machine learning healthcare",
+      "retrieved_ids": [
+        "W4224242327",
+        "W3203678358",
+        "W4402536012",
+        "W4294839477",
+        "W3130376580"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    },
+    {
+      "query": "How can machine learning improve healthcare prediction?",
+      "topic": "machine learning healthcare",
+      "retrieved_ids": [
+        "W4386253020",
+        "W4392655974",
+        "W4366828815",
+        "W4281630308",
+        "W3001584199"
+      ],
+      "reference_count": 25,
+      "precision": 1.0,
+      "recall": 0.2
+    }
+  ]
+}

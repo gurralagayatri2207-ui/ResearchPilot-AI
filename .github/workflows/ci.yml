@@ -19,3 +19,18 @@ jobs:
           for i in {1..20}; do curl -fsS http://localhost:8000/healthz && break; sleep 1; done
           curl -fsS http://localhost:8000/ > /dev/null
           curl -fsS -X POST http://localhost:8000/api/research -H 'Content-Type: application/json' -d '{"question":"renewable energy storage","limit":4}' > /dev/null
+  python-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-eval.txt
+      - run: pip install -r requirements-eval.txt
+      - run: python -m pytest tests_py -q
+      - name: Local SDK telemetry export
+        run: PYTHONPATH=. python scripts/check_langfuse.py
+      - name: RAGAS smoke (no model downloads)
+        run: RP_EMBEDDING=hash RP_FLASHRANK=false python -m researchpilot.evaluate

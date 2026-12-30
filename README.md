@@ -1,64 +1,114 @@
-# ResearchPilot AI
+# ResearchPilot AI v2
 
-Evidence-first agentic literature research assistant. A question becomes a bounded research plan, ranked literature, verbatim evidence and a citation-checked brief — after human approval.
+Evidence-first agentic literature research with **LangGraph, a real local LLM, Qdrant, FlashRank, Langfuse and RAGAS**. Turns a research question into a bounded plan, retrieves licensed papers, checks verbatim evidence, pauses for human approval and produces a cited brief.
 
-**[Live portfolio demo](https://gurralagayatri2207-ui.github.io/ResearchPilot-AI/)** · [Evaluation results](docs/evaluation.json) · [Architecture](docs/architecture.md)
+**[Free live demo](https://gurralagayatri2207-ui.github.io/ResearchPilot-AI/)** · [Architecture](docs/architecture.md) · [RAGAS results](docs/ragas-results.json) · [Real model smoke](docs/live-model-smoke.json) · [Langfuse SDK smoke](docs/langfuse-smoke.json)
 
-## What works
+## Two execution profiles
 
-- 125 real OpenAlex publications across five topics: RAG, LLM evaluation, renewable energy storage, climate adaptation and ML in healthcare.
-- Query expansion, BM25 lexical retrieval, title/coverage scoring and diversity-aware reranking.
-- Extractive evidence agent and citation critic: every displayed excerpt is checked against its source record, with explicit abstention when evidence is insufficient.
-- Human review of sources, cited Markdown export and browser-local saved research.
-- Structured, bounded agent execution trace with observed stage latencies.
-- Zero-key static demo on GitHub Pages; optional Node HTTP API and optional locally hosted Ollama source-selection model.
-- Automated tests, retrieval evaluation, CI, non-root Docker image, health endpoint, bounded request sizes and rate limiting.
+| Capability | Public GitHub Pages | Local Python service |
+|---|---|---|
+| OpenAlex corpus | 125 licensed papers | Same 125 papers |
+| Agent orchestration | Browser state machine | LangGraph StateGraph |
+| Retrieval | Browser lexical ranking | Qdrant BGE dense + BM25/RRF |
+| Reranker | Diversity heuristic | FlashRank TinyBERT |
+| LLM | None / extractive | Ollama, llama.cpp GGUF or local OpenAI-compatible endpoint |
+| Approval | In browser | LangGraph interrupt, durable SQLite checkpoint |
+| Observability | Stage timings | Optional Langfuse spans, no raw prompts |
+| Evaluation | Local weak-label metrics | Real RAGAS context ID metrics |
+| Cost | GitHub Free public static hosting | Local compute, no paid API |
+
+The free static demo remains functional. GitHub Pages cannot execute Python or host model inference; the advanced service runs on your local laptop or authorized self-hosted infrastructure. No paid services, cloud keys, or model weights are committed.
+
+## Run the full backend locally
+
+Python 3.12 recommended. Install [Ollama](https://ollama.com/) and pull a local model:
+
+```bash
+git clone https://github.com/gurralagayatri2207-ui/ResearchPilot-AI.git
+cd ResearchPilot-AI
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows PowerShell instead: .venv\Scripts\Activate.ps1
+pip install -r requirements-eval.txt
+ollama pull qwen2.5:1.5b
+```
+
+Start Ollama if it is not already running. Then configure the model and run the backend (PowerShell):
+
+```powershell
+$env:RP_LLM_PROVIDER="ollama"
+$env:RP_LLM_URL="http://127.0.0.1:11434"
+$env:RP_LLM_MODEL="qwen2.5:1.5b"
+uvicorn researchpilot.service:app --host 127.0.0.1 --port 8000
+```
+
+Bash: `RP_LLM_PROVIDER=ollama RP_LLM_MODEL=qwen2.5:1.5b uvicorn researchpilot.service:app --host 127.0.0.1 --port 8000`.
+
+Open http://127.0.0.1:8000. The UI detects the LangGraph service. First start downloads BGE and FlashRank weights and indexes Qdrant. Set `RP_LLM_REQUIRED=true` to fail instead of using the deterministic fallback if the selected model fails. By default, the server can also run without an LLM (`RP_LLM_PROVIDER=none`).
+
+### Reproduce the actual embedded LLM test (no Ollama needed)
+
+Install an official CPU wheel (or build llama-cpp-python on your platform). Download the [Qwen2.5-0.5B-Instruct Q4_K_M GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) from its official model repository to an untracked file.
+
+```bash
+pip install -r requirements-local-llm.txt --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+python -m scripts.check_local_model --gguf /path/to/model.gguf
+```
+
+Set `RP_LLM_PROVIDER=llama_cpp`, `RP_GGUF_PATH=/path/to/model.gguf`, `RP_LLM_MODEL=Qwen2.5-0.5B-Instruct-Q4_K_M` to use it in the API. Only local LLM endpoints are accepted; model output may propose search phrases and evidence IDs but cannot supply final factual claims or approve sources.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Q[Question] --> P[Planner]
-  P --> R[Researcher: BM25]
-  D[(OpenAlex snapshot)] --> R
-  R --> S[Diversity reranker]
-  S --> E[Evidence extractor]
-  E --> C[Citation critic]
-  C -->|insufficient| A[Abstain / refine]
-  C -->|verified| H[Human review]
-  H --> W[Cited report]
-  W --> M[Markdown / local history]
-  C -. optional .-> L[Local Ollama source suggestions]
-  L -. advisory only .-> H
+ Q[Question] --> P[LangGraph planner / local LLM]
+ P --> R[Hybrid retrieval: Qdrant BGE + BM25]
+ D[(OpenAlex snapshot)] --> R
+ R --> F[FlashRank cross-encoder]
+ F --> E[Evidence extractor]
+ E --> C[Citation critic]
+ C -->|insufficient| A[Abstain]
+ C -->|verified| S[LLM evidence ID suggestion]
+ S --> H[Human approval interrupt]
+ H <--> K[(SQLite checkpoint)]
+ H --> W[Verified cited report]
+ T[Langfuse metadata spans] -.-> P
+ T -.-> R
+ T -.-> W
+ V[RAGAS retrieval evaluation] -.-> R
 ```
 
-The browser and API share the same JavaScript research engine. The explicit state machine is deterministic and auditable; it is not a LangGraph, Qdrant, FlashRank, Langfuse or RAGAS implementation. The model is optional and cannot add factual claims or approve a report. This is a portfolio-grade production-oriented architecture, not a certified production service.
+API: `GET /api/v2/healthz`; `POST /api/v2/research` with question and limit; `GET /api/v2/runs/{run_id}`; `POST /api/v2/runs/{run_id}/approve` with approved_ids. State lives on the server; approval resumes the persisted LangGraph thread. Repeated approval of the same IDs is idempotent.
 
-## Quick start
+### Qdrant and Ollama containers
 
-Node.js 22+ and Python 3.10+ (Python only for ingestion). No npm dependencies needed.
+A local Compose configuration is supplied. Run `docker compose up -d qdrant ollama`, then `docker compose exec ollama ollama pull qwen2.5:1.5b`, then `docker compose up -d --build api`. The service binds to localhost. The standalone default uses Qdrant in-memory (real Qdrant API) and SQLite checkpoint storage. Container execution was not verified in this environment; the Python standalone path was exercised.
+
+### Langfuse
+
+Use a self-hosted instance or an explicitly configured free-plan account. Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL`. The SDK emits metadata-only timing spans; keys and raw research questions are not sent in span output. Without all three settings, tracing stays off. No hosted Langfuse account is provisioned. The SDK was tested against a local OTLP receiver.
+
+## Data and measured evaluation
+
+[OpenAlex](https://openalex.org) snapshot includes 125 real publications from five research areas. Ingestion filters primary-location `cc-by` and `has_abstract:true`, retains author/title/year/DOI/license and deduplicates work IDs. Publisher licenses should be verified independently before reuse. Refresh: `python scripts/ingest.py --limit 25` (observe API rate limits).
 
 ```bash
 npm test
-npm run evaluate
-npm run dev
-# open http://localhost:8000
+python -m pytest tests_py -q
+python -m researchpilot.evaluate --output docs/ragas-results.json
+python -m scripts.check_langfuse
 ```
 
-Docker: `docker build -t researchpilot . && docker run --rm -p 8000:8000 researchpilot`.
+Measured RAGAS evaluation on 10 manually written questions: **1.00 mean ID-based context precision@5; 0.20 mean context recall@5**. Each topic has 25 reference records, so max recall with 5 retrieved papers is 0.20. These weak labels are derived from ingestion topics, not independent relevance judgments or answer correctness. See the complete JSON results. CI runs no-download test paths; the manually triggered neural workflow runs actual embedding/reranking. The real local Qwen smoke includes two model calls, Qdrant and FlashRank, a LangGraph interrupt/resume and final report.
 
-API: `GET /healthz`, `POST /api/research` (question, limit), and `POST /api/report` (question, limit, approvedIds). Report endpoint recalculates evidence to avoid trusting client-provided quotes.
+## Production-oriented safeguards and remaining work
 
-Optional local Ollama: run an Ollama server with an installed model, set `OLLAMA_URL=http://localhost:11434` and optionally `OLLAMA_MODEL=qwen2.5:3b`, then run the API. The API returns advisory source IDs; the static UI uses the deterministic workflow. Model failures fall back to grounded extraction.
+- Checked-in direct dependency versions, versioned corpus-derived Qdrant collections; model caches are local and excluded from Git.
+- Bounded input, model response validation, explicit citation checks, human approval, SQLite WAL, single worker, idempotent approval attempts, auth token for remote use, rate limit, API health and security headers.
+- Optional production mode `RP_ENV=production` requires a strong token, neural embeddings and FlashRank. Use HTTPS/authenticated ingress for external access.
+- Agent traces and evaluation artifacts are reproducible. No paid calls are made by the default profile.
+- Not a certified multi-tenant production deployment: external service infrastructure, high availability, tenant isolation, retention policy, distributed rate limiting, scalable vector ingestion, independent relevance judgments, full-text license and factuality audit, and load/security tests remain necessary. LLM synthesis is deliberately evidence-extractive to avoid unsupported claims.
 
-## Dataset and evaluation
-
-Source: [OpenAlex](https://openalex.org), snapshot in `site/data/papers.json`. Ingestion filters on OpenAlex primary-location `cc-by` and `has_abstract:true`, records author/title/year/source/DOI/license and deduplicates work IDs. The abstract text is reproduced with attribution under the recorded license; see [license vocabulary](https://help.openalex.org/data/licenses/). Individual source license metadata may be imperfect; verify with the publisher before reusing outside this demo.
-
-Refresh: `python scripts/ingest.py --limit 25`. This calls the public API; follow its rate limits and current quota terms. No external requests are made by the demo.
-
-Evaluation: five query/topic pairs, weak labels based on ingestion topics. Measured mean topic precision@5 **1.00** and citation substring integrity **1.00**, across 25 excerpts. These are small in-domain retrieval measures, not independently annotated relevance or scientific accuracy. See `docs/evaluation.json`. Unit tests cover input bounds, deduplication, abstention, human approval, citation integrity and invalid model outputs.
-
-## Hosting and limitations
-
-Static GitHub Pages is the zero-cost demo option. A separately hosted optional API needs compute; no paid infrastructure is configured. Sources are a fixed snapshot, not full-text or live literature research. No user accounts, remote persistent data, paid model, production monitoring service, or independent clinical/scientific validation. Browser records can be removed by clearing site data. For real deployment add authenticated multi-tenant storage, server-side approval audit, distributed rate limits, independent relevance judgments, full-text rights verification, monitoring and penetration testing.
+Original free browser demo: `npm run dev` (Node.js 22+). The optional Node service is retained for compatibility.

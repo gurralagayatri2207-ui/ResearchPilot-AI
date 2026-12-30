@@ -1,0 +1,20 @@
+name: Neural retrieval validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-eval.txt
+      - run: python -m researchpilot.evaluate --output ragas-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ragas-neural-results
+          path: ragas-results.json
