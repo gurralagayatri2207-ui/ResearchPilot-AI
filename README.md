@@ -122,3 +122,11 @@ The Railway trial allocation is limited; it is not guaranteed to fit the permane
 **Hosted advanced API:** https://researchpilot-api-production.up.railway.app — verified live LangGraph/Qdrant/BGE/FlashRank/SmolLM2 research and approval: 5 verified sources, 2 approved, report complete in 9.48 seconds. [Live smoke evidence](docs/railway-live-smoke.json).
 
 On the [public application](https://gurralagayatri2207-ui.github.io/ResearchPilot-AI/), select **Advanced research** to explicitly wake the trial backend, then enter the `RP_API_TOKEN` stored in Railway service Variables. The browser demo is the default and remains available even after the trial expires. The token is never checked into Git or saved by the frontend. Langfuse remains opt-in: create a no-card Hobby project at https://cloud.langfuse.com and add `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` in the Railway service Variables screen (use the URL for your project region). Enable only the free plan. Do not put keys in public files.
+
+## Recurring free-tier profile (two services)
+
+The optional split deployment uses `Dockerfile.free-api` for LangGraph, Qdrant, quantized BGE and FlashRank, and `Dockerfile.free-model` for SmolLM2 CPU inference. Each service is designed for a 0.5 GB RAM cap. The worker has no public domain, accepts only a separate strong `RP_MODEL_WORKER_TOKEN`, and the frontend never receives that token. Set the API's `RP_LLM_PROVIDER=private_worker`, `RP_LLM_URL=http://researchpilot-model.railway.internal:8000`, and the same worker token on both services. Mount a single 500 MB-or-smaller volume at `/data` with `RP_CHECKPOINT=/data/checkpoints.sqlite3`. The API starts as root only to fix mount ownership then drops to the dedicated non-root UID. Do not expose the worker publicly or buy extra capacity.
+
+Railway's ongoing free plan has resource quotas, sleeping services and monthly usage limits; deployment success and a local memory benchmark are not an uptime guarantee. GitHub Pages always provides the offline browser demo. Cloud Langfuse requires a user-owned free account and keys.
+
+The Chromium CI workflow exercises the actual UI against a test-only backend; `scripts/browser_smoke.py` can also test the live app with `RP_BROWSER_URL` and `RP_BROWSER_TOKEN` supplied securely.

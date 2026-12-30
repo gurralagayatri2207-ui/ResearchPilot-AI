@@ -1,0 +1,11 @@
+# Free profile, one model process with private networking only.
+FROM python:3.12-slim
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 RP_MODEL_CACHE=/opt/models RP_GGUF_PATH=/opt/models/smollm2.gguf RP_LLM_MODEL=SmolLM2-135M-Instruct-Q4_K_M OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 ca-certificates && rm -rf /var/lib/apt/lists/* && useradd -m -u 10001 researchpilot && mkdir -p /opt/models && chown researchpilot:researchpilot /opt/models
+RUN pip install fastapi==0.170.4 uvicorn==0.58.0 httpx==0.29.0 && pip install --only-binary=:all: llama-cpp-python==0.3.38 --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+COPY --chown=researchpilot:researchpilot scripts/prefetch_models.py scripts/prefetch_models.py
+USER researchpilot
+RUN python scripts/prefetch_models.py --only llm
+COPY --chown=researchpilot:researchpilot researchpilot researchpilot
+CMD ["sh","-c","exec uvicorn researchpilot.model_worker:app_factory --factory --host :: --port ${PORT:-8000} --workers 1"]

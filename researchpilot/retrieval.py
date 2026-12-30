@@ -35,9 +35,9 @@ class DenseEmbed:
     dim=384
     def __init__(self, cache):
         from fastembed import TextEmbedding
-        self.model=TextEmbedding(model_name=self.name,cache_dir=cache,threads=2)
+        self.model=TextEmbedding(model_name=self.name,cache_dir=cache,threads=1,enable_cpu_mem_arena=False)
     def embed(self,texts):
-        for v in self.model.embed(texts,batch_size=16):
+        for v in self.model.embed(texts,batch_size=4):
             yield v.tolist()
 
 class Retriever:
@@ -87,7 +87,10 @@ class Retriever:
         if self.ranker is None:
             return ids[:limit]
         from flashrank import RerankRequest
-        ranked=self.ranker.rerank(RerankRequest(query=question,passages=[{"id":pid,"text":self.by_id[pid]["title"]+"\n"+self.by_id[pid]["abstract"]} for pid in ids]))
+        ranked=[]
+        for start in range(0,len(ids),5):
+            ranked.extend(self.ranker.rerank(RerankRequest(query=question,passages=[{"id":pid,"text":self.by_id[pid]["title"]+"\n"+self.by_id[pid]["abstract"]} for pid in ids[start:start+5]])))
+        ranked.sort(key=lambda row: float(row["score"]),reverse=True)
         return [r["id"] for r in ranked[:limit]]
     def close(self):
         self.client.close()

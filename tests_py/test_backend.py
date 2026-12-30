@@ -78,3 +78,24 @@ def test_cross_origin_only_allows_configured_pages(settings):
         r=c.options("/api/v2/research",headers={"Origin":origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"})
         assert r.status_code==200 and r.headers["access-control-allow-origin"]==origin
         assert c.options("/api/v2/research",headers={"Origin":"https://other.example","Access-Control-Request-Method":"POST"}).status_code==400
+
+def test_private_worker_endpoint_guard(settings):
+    token="x"*40
+    s=replace(settings,provider="private_worker",worker_token=token,model_url="http://researchpilot-model.railway.internal:8000")
+    assert s.validate().provider=="private_worker"
+    with pytest.raises(ValueError):replace(s,model_url="http://evil.example:8000").validate()
+    with pytest.raises(ValueError):replace(s,worker_token="").validate()
+
+def test_private_model_worker_authentication(tmp_path):
+    from researchpilot.model_worker import create_worker
+    file=tmp_path/"model.gguf";file.touch()
+    class Fake:
+        def __init__(self,s):pass
+        def complete(self,system,data):return {"queries":["research"]}
+    token="x"*40
+    s=Settings(gguf=str(file),worker_token=token)
+    with TestClient(create_worker(s,Fake)) as c:
+        assert c.get("/healthz").status_code==200
+        body={"system":"test","data":{"question":"test"}}
+        assert c.post("/complete",json=body).status_code==401
+        assert c.post("/complete",json=body,headers={"Authorization":"Bearer "+token}).json()=={"queries":["research"]}

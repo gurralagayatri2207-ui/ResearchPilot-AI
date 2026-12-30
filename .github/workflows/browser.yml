@@ -1,0 +1,22 @@
+name: Chromium end-to-end
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt playwright==1.53.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser workflow with test-only backend and restartable checkpoint
+        run: |
+          RP_EMBEDDING=hash RP_FLASHRANK=false RP_CHECKPOINT=/tmp/rp-browser.sqlite3 RP_API_TOKEN=browser-test-token uvicorn researchpilot.service:app --port 8000 &
+          PID=$!
+          trap 'kill $PID' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8000/api/v2/healthz && break; sleep 1; done
+          RP_BROWSER_TOKEN=browser-test-token python scripts/browser_smoke.py

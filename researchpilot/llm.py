@@ -25,6 +25,10 @@ class LocalLLM:
             output=response["choices"][0]["message"]["content"]
             return self.parse(output)
         with httpx.Client(timeout=httpx.Timeout(45,connect=4),follow_redirects=False,trust_env=False) as client:
+            if s.provider=="private_worker":
+                response=client.post(s.model_url+"/complete",json={"system":system,"data":data},headers={"Authorization":"Bearer "+s.worker_token})
+                response.raise_for_status()
+                return self.parse(json.dumps(response.json()))
             if s.provider=="ollama":
                 response=client.post(s.model_url.rstrip("/")+"/api/chat",json={"model":s.model,"messages":messages,"format":"json","stream":False,"options":{"temperature":0,"num_predict":160}})
                 response.raise_for_status()

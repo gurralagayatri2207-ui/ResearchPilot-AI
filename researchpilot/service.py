@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 import hmac
 import logging
+import os
 import sqlite3
 import threading
 import time
@@ -86,7 +87,7 @@ def create_app(settings=None,retriever_factory=Retriever,llm_factory=LocalLLM):
     @app.get("/api/v2/healthz")
     def health():
         r=app.state.retriever
-        return {"status":"ok","papers":len(r.papers),"collection":r.collection,"embedding":settings.embedding,"flashrank":settings.flashrank,"llm_configured":settings.provider!="none","langfuse_configured":enabled(),"orchestration":"LangGraph","authentication_required":bool(settings.token)}
+        return {"status":"ok","papers":len(r.papers),"collection":r.collection,"embedding":settings.embedding,"flashrank":settings.flashrank,"llm_configured":settings.provider!="none","langfuse_configured":enabled(),"orchestration":"LangGraph","authentication_required":bool(settings.token),"persistent_checkpoint":bool(settings.checkpoint!=":memory:" and os.getenv("RAILWAY_VOLUME_MOUNT_PATH") and Path(settings.checkpoint).resolve().is_relative_to(Path(os.environ["RAILWAY_VOLUME_MOUNT_PATH"]).resolve()))}
     def config(run_id):
         return {"configurable":{"thread_id":str(run_id)},"recursion_limit":20}
     def output(run_id,state):
